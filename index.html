@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PinMeta - Pinterest Metadata Generator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap');
+:root{--bg:#0a0a0a;--surface:#111111;--surface2:#1a1a1a;--border:#242424;--border-hover:#3a3a3a;--text:#f0f0f0;--text-muted:#606060;--text-dim:#888888;--accent:#e63f3f;--accent-soft:rgba(230,63,63,0.1);--accent-glow:rgba(230,63,63,0.3);--success:#3fbb7f;--success-soft:rgba(63,187,127,0.1);--tag-bg:#1c1c1c}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;min-height:100vh}
+.wrapper{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:56px 24px 80px}
+.header{margin-bottom:48px}
+.eyebrow{font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+h1{font-family:'Syne',sans-serif;font-size:clamp(30px,5.5vw,44px);font-weight:800;line-height:1.04;letter-spacing:-0.025em}
+h1 span{color:var(--text-muted)}
+.sub{margin-top:10px;font-size:11.5px;color:var(--text-muted);line-height:1.65}
+.free-badge{display:inline-flex;align-items:center;gap:6px;margin-top:14px;background:var(--success-soft);border:1px solid rgba(63,187,127,0.25);border-radius:3px;padding:5px 12px;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--success)}
+.step-label{font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:var(--text-muted);margin-bottom:11px;display:flex;align-items:center;gap:8px}
+.step-num{width:17px;height:17px;border:1px solid var(--border);border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--text-muted);flex-shrink:0}
+.upload-section{margin-bottom:28px}
+.upload-zone{position:relative;border:1px solid var(--border);border-radius:4px;background:var(--surface);min-height:260px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:border-color 0.2s,background 0.2s;overflow:hidden}
+.upload-zone:hover{border-color:var(--border-hover);background:var(--surface2)}
+.upload-zone.drag-over{border-color:var(--accent);background:var(--accent-soft)}
+.upload-zone.has-image{min-height:320px;cursor:default}
+#file-input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-inner{text-align:center;padding:48px 24px;pointer-events:none}
+.upload-icon{width:52px;height:52px;margin:0 auto 20px;opacity:0.22}
+.upload-icon svg{width:100%;height:100%}
+.upload-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:7px}
+.upload-hint{font-size:11px;color:var(--text-muted);line-height:1.7}
+.upload-hint strong{color:var(--accent);font-weight:400}
+#preview-img{width:100%;max-height:420px;object-fit:contain;display:none;padding:12px}
+.preview-bar{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,0.78));padding:28px 14px 10px;display:none;align-items:center;justify-content:space-between}
+.preview-filename{font-size:10px;color:rgba(255,255,255,0.38);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.change-btn{font-family:'DM Mono',monospace;font-size:10px;color:rgba(255,255,255,0.45);background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);border-radius:3px;padding:4px 10px;cursor:pointer}
+.generate-btn{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:white;background:var(--accent);border:none;border-radius:4px;padding:15px 34px;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:10px}
+.generate-btn:hover{background:#f04545;box-shadow:0 4px 24px var(--accent-glow);transform:translateY(-1px)}
+.generate-btn:disabled{opacity:0.28;cursor:not-allowed;transform:none;box-shadow:none}
+.loading-bar{display:none;margin-top:20px;align-items:center;gap:12px}
+.loading-bar.visible{display:flex}
+.spinner{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:11px;color:var(--text-muted)}
+.error-box{display:none;margin-top:16px;padding:12px 16px;background:rgba(230,63,63,0.08);border:1px solid rgba(230,63,63,0.25);border-radius:4px;font-size:11.5px;color:#f07070;line-height:1.6}
+.error-box.visible{display:block}
+.results-section{display:none;margin-top:40px}
+.results-section.visible{display:block;animation:fadeUp 0.35s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.results-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.results-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;color:var(--text-dim)}
+.copy-all-btn{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-dim);background:transparent;border:1px solid var(--border);border-radius:3px;padding:5px 14px;cursor:pointer}
+.copy-all-btn.copied{border-color:var(--success);color:var(--success);background:var(--success-soft)}
+.result-card{background:var(--surface);border:1px solid var(--border);border-radius:4px;margin-bottom:12px;overflow:hidden}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface2)}
+.card-label{font-size:9px;letter-spacing:0.2em;text-transform:uppercase;color:var(--accent)}
+.card-copy{font-size:10px;color:var(--text-muted);background:none;border:none;cursor:pointer;font-family:'DM Mono',monospace}
+.card-copy.copied{color:var(--success)}
+.card-body{padding:16px 18px}
+.card-body p{font-size:13px;line-height:1.75;color:var(--text)}
+.tags-wrap{display:flex;flex-wrap:wrap;gap:8px;padding:14px 16px}
+.tag{font-size:11px;color:var(--text-dim);background:var(--tag-bg);border:1px solid var(--border);border-radius:3px;padding:4px 10px}
+.footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.footer-logo{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted)}
+.footer-note{font-size:10px;color:var(--text-muted);opacity:0.4}
+</style>
+</head>
+<body>
+<div class="wrapper">
+<header class="header">
+  <div class="eyebrow">Pinterest SEO</div>
+  <h1>PinMeta<br><span>Generator</span></h1>
+  <p class="sub">Drop an image. Get your title, description, and tags instantly.</p>
+  <div class="free-badge">Free - Powered by Google Gemini</div>
+</header>
+<div class="upload-section">
+  <div class="step-label"><span class="step-num">1</span> Upload Image</div>
+  <div class="upload-zone" id="upload-zone">
+    <input type="file" id="file-input" accept="image/*">
+    <div class="upload-inner" id="upload-placeholder">
+      <div class="upload-icon"><svg viewBox="0 0 48 48" fill="none"><rect x="6" y="10" width="36" height="28" rx="2" stroke="white" stroke-width="2"/><circle cx="17" cy="20" r="4" stroke="white" stroke-width="2"/><path d="M6 34l10-8 7 6 8-10 11 12" stroke="white" stroke-width="2"/></svg></div>
+      <div class="upload-title">Drop image here</div>
+      <div class="upload-hint">or <strong>click to browse</strong><br>JPG, PNG, WEBP</div>
+    </div>
+    <img id="preview-img" alt="Preview">
+    <div class="preview-bar" id="preview-bar">
+      <span class="preview-filename" id="preview-filename"></span>
+      <button class="change-btn" id="change-btn">Change Image</button>
+    </div>
+  </div>
+</div>
+<div>
+  <div class="step-label"><span class="step-num">2</span> Generate</div>
+  <button class="generate-btn" id="generate-btn" disabled>Generate Metadata &#8594;</button>
+  <div class="loading-bar" id="loading-bar"><div class="spinner"></div><span class="loading-text" id="loading-text">Analyzing...</span></div>
+  <div class="error-box" id="error-box"></div>
+</div>
+<div class="results-section" id="results-section">
+  <div class="results-header"><span class="results-title">Results</span><button class="copy-all-btn" id="copy-all-btn">Copy All</button></div>
+  <div class="result-card"><div class="card-head"><span class="card-label">Title</span><button class="card-copy" id="copy-title-btn">copy</button></div><div class="card-body"><p id="result-title">-</p></div></div>
+  <div class="result-card"><div class="card-head"><span class="card-label">Description</span><button class="card-copy" id="copy-desc-btn">copy</button></div><div class="card-body"><p id="result-description">-</p></div></div>
+  <div class="result-card"><div class="card-head"><span class="card-label">Tags</span><button class="card-copy" id="copy-tags-btn">copy</button></div><div class="tags-wrap" id="result-tags"></div></div>
+</div>
+<div class="footer"><span class="footer-logo">PinMeta</span><span class="footer-note">Nothing stored or tracked</span></div>
+</div>
+<script>
+const K="AIzaSyAMkQjhwBbNaH6N0--L2P83aSB4O9q1oaQ";
+const uz=document.getElementById("upload-zone"),fi=document.getElementById("file-input"),ph=document.getElementById("upload-placeholder"),pi=document.getElementById("preview-img"),pb=document.getElementById("preview-bar"),pn=document.getElementById("preview-filename"),cb=document.getElementById("change-btn"),gb=document.getElementById("generate-btn"),lb=document.getElementById("loading-bar"),lt=document.getElementById("loading-text"),eb=document.getElementById("error-box"),rs=document.getElementById("results-section"),rt=document.getElementById("result-title"),rd=document.getElementById("result-description"),rg=document.getElementById("result-tags");
+let b64=null,mime="image/jpeg",last=null;
+function load(f){if(!f||!f.type.startsWith("image/"))return;mime=f.type;const r=new FileReader();r.onload=e=>{const d=e.target.result;b64=d.split(",")[1];pi.src=d;pi.style.display="block";ph.style.display="none";pb.style.display="flex";pn.textContent=f.name;uz.classList.add("has-image");gb.disabled=false;};r.readAsDataURL(f);}
+fi.addEventListener("change",e=>{if(e.target.files[0])load(e.target.files[0]);});
+uz.addEventListener("dragover",e=>{e.preventDefault();uz.classList.add("drag-over");});
+uz.addEventListener("dragleave",()=>uz.classList.remove("drag-over"));
+uz.addEventListener("drop",e=>{e.preventDefault();uz.classList.remove("drag-over");if(e.dataTransfer.files[0])load(e.dataTransfer.files[0]);});
+cb.addEventListener("click",e=>{e.stopPropagation();fi.value="";fi.click();});
+const P="You are a Pinterest SEO expert. Analyze this image and return optimized Pinterest metadata as a raw JSON object only. No markdown, no backticks, no explanation. Return exactly: {\"title\":\"under 100 chars searchable aesthetic\",\"description\":\"2-3 sentences then comma keywords on fashion hair mood setting\",\"tags\":[\"8-12 Pinterest search terms no hashtags\"]}. Use terms like mens fashion/afro/streetwear/wall art. No words image or photo. Output ONLY raw JSON.";
+const M=["Analyzing image...","Reading visual cues...","Building metadata...","Almost done..."];
+gb.addEventListener("click",async()=>{if(!b64)return;eb.classList.remove("visible");eb.textContent="";rs.classList.remove("visible");gb.disabled=true;lb.classList.add("visible");let i=0;lt.textContent=M[0];const t=setInterval(()=>{i=Math.min(i+1,M.length-1);lt.textContent=M[i];},1800);try{const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key="+K,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{inline_data:{mime_type:mime,data:b64}},{text:P}]}],generationConfig:{temperature:0.4,maxOutputTokens:1024}})});clearInterval(t);lb.classList.remove("visible");if(!res.ok){const er=await res.json().catch(()=>({}));throw new Error(er?.error?.message||"API error "+res.status);}const data=await res.json();const raw=data?.candidates?.[0]?.content?.parts?.[0]?.text||"";const parsed=JSON.parse(raw.replace(/```[a-z]*/gi,"").trim());last=parsed;show(parsed);}catch(e){clearInterval(t);lb.classList.remove("visible");gb.disabled=false;eb.textContent="Error: "+(e.message||"Try again.");eb.classList.add("visible");}});
+function show(d){rt.textContent=d.title||"-";rd.textContent=d.description||"-";rg.innerHTML="";(d.tags||[]).forEach(t=>{const s=document.createElement("span");s.className="tag";s.textContent=t;rg.appendChild(s);});rs.classList.add("visible");gb.disabled=false;setTimeout(()=>rs.scrollIntoView({behavior:"smooth",block:"start"}),60);}
+function cp(text,btn){const o=btn.innerHTML;navigator.clipboard.writeText(text).then(()=>{btn.textContent="copied";btn.classList.add("copied");setTimeout(()=>{btn.innerHTML=o;btn.classList.remove("copied");},2000);});}
+document.getElementById("copy-title-btn").addEventListener("click",()=>{if(last?.title)cp(last.title,document.getElementById("copy-title-btn"));});
+document.getElementById("copy-desc-btn").addEventListener("click",()=>{if(last?.description)cp(last.description,document.getElementById("copy-desc-btn"));});
+document.getElementById("copy-tags-btn").addEventListener("click",()=>{if(last?.tags)cp(last.tags.join(", "),document.getElementById("copy-tags-btn"));});
+document.getElementById("copy-all-btn").addEventListener("click",()=>{if(!last)return;cp("TITLE
+"+last.title+"
+
+DESCRIPTION
+"+last.description+"
+
+TAGS
+"+last.tags.join(", "),document.getElementById("copy-all-btn"));});
+</script>
+</body>
+</html>
