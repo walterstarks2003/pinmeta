@@ -66,7 +66,7 @@ h1{font-family:'Syne',sans-serif;font-size:clamp(30px,5.5vw,44px);font-weight:80
 <div class="result-card"><div class="card-head"><span class="card-label">Tags</span><button class="card-copy" id="copy-tags-btn" type="button">&#x2398; copy</button></div><div class="tags-wrap" id="result-tags"></div></div>
 </div><div class="footer"><span class="footer-logo">PinMeta</span><span class="footer-note">Nothing stored or tracked</span></div></div>
 <script>
-var KEY="AIzaSyAMkQjhwBbNaH6N0--L2P83aSB4O9q1oaQ";
+var KEY="AIzaSyAP1YQSvLPEgfSIdoAL02FRvAaIlq7PsgU";
 var ul=document.getElementById("upload-label"),fi=document.getElementById("file-input"),ph=document.getElementById("upload-placeholder"),pi=document.getElementById("preview-img"),pb=document.getElementById("preview-bar"),pn=document.getElementById("preview-filename"),cb=document.getElementById("change-btn"),gb=document.getElementById("generate-btn"),lb=document.getElementById("loading-bar"),lt=document.getElementById("loading-text"),eb=document.getElementById("error-box"),rs=document.getElementById("results-section"),rt=document.getElementById("result-title"),rd=document.getElementById("result-description"),rg=document.getElementById("result-tags");
 var b64=null,mime="image/jpeg",last=null;
 function load(f){if(!f)return;if(!f.type.startsWith("image/")){err("Please select an image file.");return;}mime=f.type||"image/jpeg";var r=new FileReader();r.onload=function(e){var d=e.target.result;b64=d.split(",")[1];pi.src=d;pi.style.display="block";ph.style.display="none";pb.style.display="flex";pn.textContent=f.name||"image";ul.classList.add("has-image");gb.disabled=false;rs.classList.remove("visible");eb.classList.remove("visible");};r.onerror=function(){err("Could not read file.");};r.readAsDataURL(f);}
